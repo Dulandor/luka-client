@@ -944,7 +944,7 @@ final class LauncherFrame extends JFrame {
               }
               if (SwingUtilities.isLeftMouseButton(e) && hit(e.getX(), e.getY()) < 0) {
                 dragStart = e.getLocationOnScreen();
-                dragOrigin = getLocation();
+                dragOrigin = LauncherFrame.this.getLocation();
               }
             }
 
@@ -956,7 +956,7 @@ final class LauncherFrame extends JFrame {
               }
               if (dragStart != null && dragOrigin != null) {
                 Point now = e.getLocationOnScreen();
-                setLocation(dragOrigin.x + (now.x - dragStart.x), dragOrigin.y + (now.y - dragStart.y));
+                LauncherFrame.this.setLocation(dragOrigin.x + (now.x - dragStart.x), dragOrigin.y + (now.y - dragStart.y));
               }
             }
 
