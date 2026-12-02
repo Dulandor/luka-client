@@ -1,0 +1,10 @@
+.DS_Store
+luka-macos-dist/
+*.pkg
+*.dmg
+*.log
+**/.gradle/
+**/build/
+**/.kotlin/
+**/.idea/
+*.iml

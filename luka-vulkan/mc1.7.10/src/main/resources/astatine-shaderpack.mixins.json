@@ -1,0 +1,35 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "yt.ren.astatine.mixin.shaderpack",
+  "mixinPriority": 900,
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "BeaconRendererMixin",
+    "BiomeMixin",
+    "BlockEntityRenderDispatcherMixin",
+    "EntityRenderDispatcherMixin",
+    "GameGuiMixin",
+    "GameOptionsMixin",
+    "GameRendererAccessor",
+    "GameRendererPassesMixin",
+    "ItemInHandRendererMixin",
+    "ItemMixin",
+    "ItemRendererMixin",
+    "LightningBoltRendererMixin",
+    "LivingEntityRendererGlintMixin",
+    "MinecraftShaderpackMixin",
+    "PbrTextureManagerMixin",
+    "SimpleTextureAccessor",
+    "LivingNameTagMixin",
+    "SkyMixin",
+    "TextureAtlasAccessor",
+    "TextureAtlasSpriteMixin",
+    "TextureManagerAccessor",
+    "WorldRendererAccessor",
+    "WorldRendererPhasesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

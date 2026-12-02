@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "envoy",
+  "version": "${version}",
+  "name": "Envoy",
+  "description": "Apollo protocol bridge for Minecraft 1.7.10. Based on Artemis by Natsu91 / CrystallicDev: https://github.com/CrystallicDev/Artemis",
+  "authors": [
+    "luka"
+  ],
+  "contributors": [
+    "Natsu91 / CrystallicDev (Artemis, https://github.com/CrystallicDev/Artemis)"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.envoy.Envoy"
+    ]
+  },
+  "mixins": [
+    "envoy.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.14.21",
+    "minecraft": "1.7.10"
+  },
+  "license": "GPL-3.0-or-later",
+  "icon": "assets/envoy/icon.png"
+}

@@ -1,0 +1,533 @@
+package dev.subframe;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.particle.EffectRenderer;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.entity.Entity;
+import net.minecraft.world.World;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.lwjgl.input.Keyboard;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.Arrays;
+import java.util.Properties;
+
+/** Fabric/Ornithe entrypoint and guarded bridge used by the mixin platform hooks. */
+public final class SubFrameMod implements ClientModInitializer {
+    public static final String MOD_ID = "subframe";
+    static final Logger LOG = LogManager.getLogger("SubFrame");
+
+    static int gpuQp = 17;
+    static boolean crosshairOverlay = true;
+    /** High-fps (over H.264's limit) GPU exports use HEVC; true = lossless 4:4:4 (big files), false = quality-targeted 10-bit. */
+    static boolean hevcLossless = true;
+    static int clientMenuKey = Keyboard.KEY_RSHIFT;
+    static volatile long lastBeat;
+    static int outputFps = 60;
+    static int subframes = 16;
+    /** Intensity of the in-mod frame blending: how many output frame intervals each frame's subframes span (0.05 to 2). */
+    static double shutter = 0.5;
+    /** How the subframes of one frame are weighted (BlendPlan.WEIGHTINGS). */
+    static String weighting = "equal";
+    static int warmupFrames = 60;
+    static boolean exportVideo = true;
+    static boolean blend = true;
+    static boolean outputPng;
+    static int maxSeconds;
+    static String rawEncoderArgs = Encoders.CPU_RAW;
+    static boolean useRecordedSettings;
+    static boolean asyncReadback = true;
+    static boolean disableVignette;
+    static boolean autoRecord;
+    static boolean showIndicator = true;
+    /** Chests and other containers the recorded player opened are drawn over the replay picture (and so in renders). */
+    static boolean showContainers = true;
+    static boolean captureLive = Boolean.getBoolean("subframe.diff");
+    static int liveStride = 8;
+    static String ffmpegPath = "ffmpeg";
+    static String encoderArgs = Encoders.CPU_BLENDED;
+    static String encoderMode = "auto";
+    /** Linux VAAPI render node for AMD/Intel GPU encoding; empty = the first /dev/dri/renderD* there is. */
+    static String vaapiDevice = "";
+    /** Render size; 0 = the game window's size. Set in the replay menu (presets or typed), kept in subframe.properties. */
+    static int renderWidth, renderHeight;
+    /** The player's own render settings from before they picked a preset ("fps;blend;subframes;intensity;weighting"), "" = none. */
+    static String customPreset = "";
+
+    // not F6 / F7 as on 1.8.9: 1.7.10 has Twitch "Start/Stop Broadcasting" on F6 and "Pause/Unpause Broadcasting" on F7
+    // (F6 opened the broadcast screen as recording started). Only the defaults: a key saved in options.txt is kept.
+    static final KeyBinding startKey = new KeyBinding("Start recording", Keyboard.KEY_F10, "SubFrame");
+    static final KeyBinding stopKey = new KeyBinding("Stop recording", Keyboard.KEY_F12, "SubFrame");
+    static final KeyBinding managerKey = new KeyBinding("Open replay manager", Keyboard.KEY_F8, "SubFrame");
+
+    private static final java.util.Map<String, Integer> PROBLEMS = new java.util.HashMap<String, Integer>();
+    private static boolean keysRegistered;
+    private static boolean effectRendererWarned;
+
+    @Override
+    public void onInitializeClient() {
+        try {
+            loadTestSettings();
+            loadConfig();
+            deleteStaleTemps();
+            if (SelfTest.enabled()) {
+                selfTest = new SelfTest();
+            }
+            LOG.info("SubFrame Ornithe initialized");
+        } catch (Throwable t) {
+            problem("initialize", t);
+        }
+    }
+
+    static void problem(String where, Throwable t) {
+        Integer n = PROBLEMS.get(where);
+        n = n == null ? 1 : n + 1;
+        PROBLEMS.put(where, n);
+        if (n <= 3) {
+            LOG.error("SubFrame error in " + where + " (occurrence " + n + "), carrying on", t);
+        }
+        if (n == 1 && where.startsWith("onRender") && Replay.active != null) {
+            try {
+                Replay.abort();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void onLoginSuccess(NetworkManager manager) {
+        try {
+            Recorder.start(manager);
+        } catch (Throwable t) {
+            problem("onConnect", t);
+        }
+    }
+
+    /** Instant replay (luka's Instant Replay card): keep the last {@link #instantSeconds} of play, saved by a key. */
+    static volatile boolean instantReplay;
+    static volatile int instantSeconds = 90;
+
+    /** Called by luka's Instant Replay card every tick: on or off, and how many seconds a clip keeps (10..600). */
+    public static void instantReplay(boolean on, int seconds) {
+        instantReplay = on;
+        instantSeconds = Math.max(10, Math.min(600, seconds));
+    }
+
+    /** Called by luka's Instant Replay card when its key is pressed: saves the last seconds as subframe/clip-<time>.sfr. */
+    public static void saveClip() {
+        Recorder.saveClipKey();
+    }
+
+    /** True while instant replay keeps a rolling take (for luka's card and tests). */
+    public static boolean instantReplayRunning() {
+        return Recorder.instantRunning();
+    }
+
+    /**
+     * While a replay is shown or rendered: the frame rate the player had when it was recorded, at the moment being shown
+     * (luka's FPS counter shows this instead of the replay's own drawing speed). -1 otherwise.
+     */
+    public static int replayFps() {
+        try {
+            return Replay.recordedFps();
+        } catch (Throwable notReady) {
+            return -1;
+        }
+    }
+
+    /**
+     * The clock for the enchantment shine: the recorded time while a replay is shown or rendered, the game's wall clock
+     * otherwise. Vanilla scrolls the shine by {@code Minecraft.getSystemTime()}, which in a render runs at the render's
+     * speed instead of the video's, so at high frame rates the shine raced and jumped. luka's cbui uses this too.
+     */
+    public static long glintMillis() {
+        long t;
+        try {
+            t = Replay.shownMillis();
+        } catch (Throwable notReady) {
+            t = -1;
+        }
+        return t >= 0 ? t : net.minecraft.client.Minecraft.getSystemTime();
+    }
+
+    /** luka's HUD clock in a replay (chroma, blinking): the shown moment in ms, -1 with no replay open. */
+    public static long replayMillis() {
+        try {
+            return Replay.shownMillis();
+        } catch (Throwable notReady) {
+            return -1;
+        }
+    }
+
+    /** When the shown moment of the replay was recorded (epoch ms) for luka's Clock box; -1 with no replay or unknown. */
+    public static long replayWallMillis() {
+        try {
+            return Replay.recordedWallMillis();
+        } catch (Throwable notReady) {
+            return -1;
+        }
+    }
+
+    public static void onDisconnect() {
+        try {
+            Recorder.stop();
+        } catch (Throwable t) {
+            problem("onDisconnect", t);
+        }
+    }
+
+    public static void onClientTickStart() {
+        try {
+            lastBeat = System.nanoTime();
+            Recorder recorder = Recorder.active;
+            if (recorder != null) {
+                recorder.onTickStart();
+            }
+        } catch (Throwable t) {
+            problem("onClientTickStart", t);
+        }
+    }
+
+    public static void onClientTickEnd() {
+        try {
+            lastBeat = System.nanoTime();
+            if (selfTest != null) {
+                selfTest.onTick();
+            }
+            Minecraft mc = Minecraft.getMinecraft();
+            registerKeys(mc);
+            if (mc.effectRenderer != null && !(mc.effectRenderer instanceof DeterministicEffectRenderer)) {
+                if (mc.effectRenderer.getClass() == EffectRenderer.class) {
+                    mc.effectRenderer = new DeterministicEffectRenderer(mc.theWorld, mc.getTextureManager());
+                } else if (!effectRendererWarned) {
+                    effectRendererWarned = true;
+                    LOG.warn("Another mod replaced the particle renderer; particle matching is disabled");
+                }
+            }
+            Recorder recorder = Recorder.active;
+            if (recorder != null) {
+                recorder.onTick();
+            }
+            while (startKey.isPressed()) {
+                Recorder.startKey();
+            }
+            while (stopKey.isPressed()) {
+                Recorder.stopKey();
+            }
+            // a menu screen is open on the title screen, and the game only feeds key bindings while none is: poll the key
+            boolean managerDown = org.lwjgl.input.Keyboard.isKeyDown(managerKey.getKeyCode());
+            if (managerDown && !managerWasDown && mc.theWorld == null && mc.currentScreen instanceof GuiMainMenu) {
+                ReplayManagerScreen.open();
+            }
+            managerWasDown = managerDown;
+            while (managerKey.isPressed()) {
+                if (mc.theWorld == null && (mc.currentScreen instanceof GuiMainMenu || mc.currentScreen == null)) {
+                    ReplayManagerScreen.open();
+                }
+            }
+        } catch (Throwable t) {
+            problem("onClientTickEnd", t);
+        }
+    }
+
+    public static void onRenderStart() {
+        try {
+            if (selfTest != null) {
+                selfTest.onRenderStart();
+            }
+            lastBeat = System.nanoTime();
+            Recorder recorder = Recorder.active;
+            if (recorder != null) {
+                recorder.onRenderStart();
+            }
+        } catch (Throwable t) {
+            problem("onRenderStart", t);
+        }
+    }
+
+    public static void onRenderEnd(float partialTick) {
+        try {
+            lastBeat = System.nanoTime();
+            Recorder recorder = Recorder.active;
+            if (recorder != null) {
+                recorder.onFrame(partialTick);
+            }
+            Replay replay = Replay.active;
+            if (replay != null) {
+                replay.onRenderEnd();
+            }
+        } catch (Throwable t) {
+            problem("onRenderEnd", t);
+        }
+    }
+
+    public static void renderIndicator() {
+        RecIndicator.render();
+    }
+
+    /** From the HUD hook: the container the recorded player has open, drawn over the replay picture. */
+    public static void drawRecordedContainer(float partialTick) {
+        Replay r = Replay.active;
+        if (r != null) {
+            r.drawRecordedContainer(partialTick);
+        }
+    }
+
+    private static long lastCrosshairProbe;
+
+    /** Replay diagnostics: once a second, whether the game asked to draw the crosshair and what it answered. */
+    public static void probeCrosshair(boolean visible) {
+        try {
+            if (Replay.active == null) return;
+            long now = System.currentTimeMillis();
+            if (now - lastCrosshairProbe < 1000) return;
+            lastCrosshairProbe = now;
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+            LOG.info("[crosshair-probe] showCrosshair=" + visible + " screen=" + (mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getName())
+                    + " thirdPerson=" + mc.gameSettings.thirdPersonView + " hideGUI=" + mc.gameSettings.hideGUI);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static boolean shouldCancelCrosshair() {
+        return CrosshairOverlay.shouldCancelVanilla();
+    }
+
+    public static void onEntityJoined(Entity entity, World world) {
+        Determinism.onEntityJoin(entity, world);
+    }
+
+    /** A sound only this client plays for its own player (EntityPlayerSPSoundMixin, mining hits): recorded as a sound packet. */
+    public static void onOwnSound(String name, double x, double y, double z, float volume, float pitch) {
+        Recorder r = Recorder.active;
+        if (r != null && name != null && Replay.active == null) {
+            r.ownPacket(new net.minecraft.network.play.server.S29PacketSoundEffect(name, x, y, z, volume, pitch));
+        }
+    }
+
+    /** The game started a sound (SoundManagerMixin): noted for the sound track while a replay renders. */
+    public static void onSoundStarted(net.minecraft.client.audio.ISound sound) {
+        if (SoundTrack.current != null) SoundTrack.onSound(sound);
+    }
+
+    public static void onWorldLoaded(World world) {
+        Determinism.onWorldLoad(world);
+    }
+
+    private static void registerKeys(Minecraft mc) {
+        if (keysRegistered || mc.gameSettings == null) {
+            return;
+        }
+        // options.txt was read before these keys existed: take their saved codes from it, or they come back as the defaults every start
+        for (KeyBinding key : new KeyBinding[] {startKey, stopKey, managerKey}) {
+            try {
+                File options = new File(mc.mcDataDir, "options.txt");
+                if (!options.isFile()) break;
+                String prefix = "key_" + key.getKeyDescription() + ":";
+                for (String line : java.nio.file.Files.readAllLines(options.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                    if (line.startsWith(prefix)) {
+                        key.setKeyCode(Integer.parseInt(line.substring(prefix.length()).trim()));
+                        break;
+                    }
+                }
+            } catch (Exception ignored) {
+                // keep the default
+            }
+        }
+        KeyBinding[] old = mc.gameSettings.keyBindings;
+        KeyBinding[] all = Arrays.copyOf(old, old.length + 3);
+        all[old.length] = startKey;
+        all[old.length + 1] = stopKey;
+        all[old.length + 2] = managerKey;
+        mc.gameSettings.keyBindings = all;
+        KeyBinding.resetKeyBindingArrayAndHash();
+        keysRegistered = true;
+    }
+
+    private static void deleteStaleTemps() {
+        File[] files = new File(Minecraft.getMinecraft().mcDataDir, "subframe").listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (file.getName().startsWith(".") && file.getName().endsWith(".tmp") && !file.delete()) {
+                    file.deleteOnExit();
+                }
+            }
+        }
+    }
+
+    static SelfTest selfTest;
+    private static boolean managerWasDown;
+
+    /** Developer hook: <gameDir>/subframe/selftest.properties becomes system properties for the automated checks. */
+    private static void loadTestSettings() {
+        File f = new File(FabricLoader.getInstance().getGameDir().toFile(), "subframe/selftest.properties");
+        if (!f.isFile()) {
+            return;
+        }
+        try (FileInputStream in = new FileInputStream(f)) {
+            Properties p = new Properties();
+            p.load(in);
+            for (String k : p.stringPropertyNames()) {
+                System.setProperty(k, p.getProperty(k));
+            }
+            LOG.info("Loaded " + p.size() + " test settings from " + f.getName());
+        } catch (Exception e) {
+            LOG.warn("Could not read " + f, e);
+        }
+    }
+
+    static File configFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("subframe.properties").toFile();
+    }
+
+    private static void loadConfig() {
+        File file = configFile();
+        Properties p = new Properties();
+        if (file.isFile()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                p.load(in);
+            } catch (Exception e) {
+                LOG.warn("Could not read " + file, e);
+            }
+        }
+        outputFps = integer(p, "outputFps", outputFps, 1, 1_000_000);
+        subframes = integer(p, "subframes", subframes, 1, 4096);
+        shutter = BlendPlan.clampIntensity(decimal(p, "shutter", shutter));
+        weighting = BlendPlan.normalizeName(p.getProperty("weighting", weighting));
+        warmupFrames = integer(p, "warmupFrames", warmupFrames, 0, 1000);
+        maxSeconds = integer(p, "maxSeconds", maxSeconds, 0, 100000);
+        gpuQp = integer(p, "gpuQuality", gpuQp, 1, 51);
+        liveStride = integer(p, "liveStride", liveStride, 1, 1000);
+        exportVideo = bool(p, "exportVideo", exportVideo);
+        blend = bool(p, "blend", blend);
+        outputPng = bool(p, "outputPng", outputPng);
+        useRecordedSettings = bool(p, "useRecordedSettings", useRecordedSettings);
+        asyncReadback = bool(p, "asyncReadback", asyncReadback);
+        autoRecord = bool(p, "autoRecord", autoRecord);
+        crosshairOverlay = bool(p, "crosshairOverlay", crosshairOverlay);
+        hevcLossless = bool(p, "hevcLossless", hevcLossless);
+        showIndicator = bool(p, "showIndicator", showIndicator);
+        showContainers = bool(p, "showContainers", showContainers);
+        disableVignette = bool(p, "disableVignette", disableVignette);
+        captureLive = bool(p, "captureLive", captureLive) || Boolean.getBoolean("subframe.diff");
+        ffmpegPath = p.getProperty("ffmpegPath", ffmpegPath);
+        encoderArgs = System.getProperty("subframe.encoderArgs", p.getProperty("encoderArgs", encoderArgs)).replace('~', ' ');
+        if (Encoders.OLD_CPU_BLENDED.equals(encoderArgs)) {
+            encoderArgs = Encoders.CPU_BLENDED; // the old default (CRF 12) becomes the new one; a changed line is kept
+        }
+        rawEncoderArgs = System.getProperty("subframe.rawEncoderArgs", p.getProperty("rawEncoderArgs", rawEncoderArgs)).replace('~', ' ');
+        encoderMode = p.getProperty("encoder", encoderMode);
+        vaapiDevice = p.getProperty("vaapiDevice", vaapiDevice);
+        renderWidth = integer(p, "renderWidth", 0, 0, 7680) / 2 * 2;
+        renderHeight = integer(p, "renderHeight", 0, 0, 4320) / 2 * 2;
+        if (renderWidth < 16 || renderHeight < 16) {
+            renderWidth = renderHeight = 0;
+        }
+        customPreset = p.getProperty("customPreset", customPreset);
+        writeConfig(); // adds keys a newer version knows to an older file
+    }
+
+    /**
+     * Writes the current settings to config/subframe.properties. Called whenever a setting changes in the replay menu,
+     * the replays list's settings or by the ffmpeg download, so choices survive a restart. Not during a self-test run,
+     * which changes settings on purpose (unless -Dsubframe.test.saveConfig=true).
+     */
+    static void saveConfig() {
+        if (SelfTest.enabled() && !Boolean.getBoolean("subframe.test.saveConfig")) {
+            return;
+        }
+        writeConfig();
+    }
+
+    private static synchronized void writeConfig() {
+        File file = configFile();
+        // start from what the file holds, so keys this version does not know are kept
+        Properties p = new Properties();
+        if (file.isFile()) {
+            try (FileInputStream in = new FileInputStream(file)) {
+                p.load(in);
+            } catch (Exception e) {
+                LOG.warn("Could not read " + file, e);
+            }
+        }
+        p.setProperty("outputFps", Integer.toString(outputFps));
+        p.setProperty("subframes", Integer.toString(subframes));
+        p.setProperty("shutter", Double.toString(shutter));
+        p.setProperty("weighting", weighting);
+        p.setProperty("warmupFrames", Integer.toString(warmupFrames));
+        p.setProperty("maxSeconds", Integer.toString(maxSeconds));
+        p.setProperty("gpuQuality", Integer.toString(gpuQp));
+        p.setProperty("liveStride", Integer.toString(liveStride));
+        p.setProperty("exportVideo", Boolean.toString(exportVideo));
+        p.setProperty("blend", Boolean.toString(blend));
+        p.setProperty("outputPng", Boolean.toString(outputPng));
+        p.setProperty("useRecordedSettings", Boolean.toString(useRecordedSettings));
+        p.setProperty("asyncReadback", Boolean.toString(asyncReadback));
+        p.setProperty("autoRecord", Boolean.toString(autoRecord));
+        p.setProperty("crosshairOverlay", Boolean.toString(crosshairOverlay));
+        p.setProperty("hevcLossless", Boolean.toString(hevcLossless));
+        p.setProperty("showIndicator", Boolean.toString(showIndicator));
+        p.setProperty("showContainers", Boolean.toString(showContainers));
+        p.setProperty("disableVignette", Boolean.toString(disableVignette));
+        p.setProperty("captureLive", Boolean.toString(captureLive));
+        p.setProperty("ffmpegPath", ffmpegPath);
+        p.setProperty("encoder", encoderMode);
+        p.setProperty("vaapiDevice", vaapiDevice);
+        p.setProperty("renderWidth", Integer.toString(renderWidth));
+        p.setProperty("renderHeight", Integer.toString(renderHeight));
+        p.setProperty("encoderArgs", encoderArgs);
+        p.setProperty("rawEncoderArgs", rawEncoderArgs);
+        p.setProperty("customPreset", customPreset);
+        file.getParentFile().mkdirs();
+        // written beside the file and moved over it, so a crash mid-write never leaves a half file
+        File tmp = new File(file.getPath() + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            p.store(out, "SubFrame Ornithe settings");
+        } catch (Exception e) {
+            LOG.warn("Could not write " + tmp, e);
+            return;
+        }
+        try {
+            java.nio.file.Files.move(tmp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Exception e) {
+            LOG.warn("Could not write " + file, e);
+            tmp.delete();
+        }
+    }
+
+    /** A key binding's key as shown to players ("F8"), or null when it is unbound or a mouse button. */
+    static String keyName(KeyBinding key) {
+        int code = key.getKeyCode();
+        if (code <= 0 || code >= 256) {
+            return null;
+        }
+        String name = Keyboard.getKeyName(code);
+        return name == null || name.isEmpty() || "NONE".equals(name) ? null : name;
+    }
+
+    private static boolean bool(Properties p, String key, boolean fallback) {
+        return Boolean.parseBoolean(p.getProperty(key, Boolean.toString(fallback)));
+    }
+
+    private static int integer(Properties p, String key, int fallback, int min, int max) {
+        try {
+            return Math.max(min, Math.min(max, Integer.parseInt(p.getProperty(key, Integer.toString(fallback)))));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private static double decimal(Properties p, String key, double fallback) {
+        try {
+            return Double.parseDouble(p.getProperty(key, Double.toString(fallback)));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+}

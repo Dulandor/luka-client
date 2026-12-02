@@ -1,0 +1,318 @@
+# luka changelog
+
+The launcher shows the notes below on its What's New page. Add a new `## version` heading at the top for each release.
+
+## 1.9.1
+**Launcher**
+- Clear messages when something on your PC stops the game. If your graphics card cannot run Vulkan (for example older AMD/ATI Radeon HD cards), the launcher now says so, names your card, and keeps you on Normal, instead of switching back without a word.
+- It also explains the other common problems in plain words: a missing or too old graphics driver, not enough free memory for the RAM you set, the game running out of memory, a full disk, a Java argument Java refuses, and a crash inside the graphics driver. Each one says what to do, and you can still send your logs.
+- New players on PCs with little memory get less RAM by default (half of the PC's memory, up to 3 GB), so Windows keeps enough for itself.
+
+**Replays**
+- Chroma (text, borders, Keystrokes, Block Overlay), the potion blink and the enchantment glint now run on the replay's own time, so they no longer flicker or jump in replays and rendered videos.
+- The Clock box shows the time the replay was recorded, not the time now.
+- The FPS box keeps the recorded FPS through pauses, skips and loops instead of jumping to your live FPS.
+
+**Vulkan renderer**
+- 1.7.10: the lobby FPS work from 1.9.0 (sign text cache, block entity culling, baked skulls and banner poles, smoother pistons) and the Low latency option.
+- Both versions: terrain no longer costs extra GPU time with Fullbright on (1.7.10 had lost some FPS to it).
+
+## 1.9.0
+The biggest update so far: new modules, a cleaner menu, more FPS in busy lobbies, and replays that show your HUD the way you played. Everything below is in both 1.8.9 and 1.7.10 unless it says otherwise.
+
+**New modules**
+- Block Break Progress (Visuals): shows how far the block you are mining has got. A box on the block grows (or fills up, or covers the whole block) and turns from red to green, with a label showing the percent, the time left, or both. Colours, outline, label size and shadow are all yours to change, it can show through blocks, and it can also show other players' mining. Off by default.
+- Mouse Movement: a pad that draws your mouse movement as a smooth glowing trail, the way PvP videos show it. It shows a cursor dot, click rings, and your speed, distance moved, CPS and cm/360 (set your mouse DPI in the card for the right cm/360). You can change every colour and turn the pad background off so only the trail shows.
+- Keystrokes got a new look: styles, a press animation, a CPS bar, chroma and layout presets, plus the CPS under LMB/RMB and your bound key names.
+- CPS now counts left and right clicks in one box ("0 | 0 CPS"); switch either side off in the card.
+
+**Replays**
+- Your HUD in replays shows what you did: Keystrokes, CPS, Mouse Movement and Block Break Progress now replay your recorded keys, clicks, mouse movement and mining. Older recordings still show the mining progress, read from the block's cracks.
+- If ffmpeg is missing when you press Render, luka offers to download it for you (checked download) and then starts the render, instead of failing.
+- New Lossless switch in the replay menu: ON for the best quality (big files), OFF for much smaller files.
+- Replay settings (auto record, indicator, crosshair, ffmpeg path with a Find button) are now saved every time you change them, and the render panel has Basic / Advanced pages with presets (Smooth 60, Cinematic, Raw frames).
+- 1.7.10: the replay keys moved from F6/F7 (which Twitch used) to F10/F12.
+
+**More FPS**
+- Busy lobbies run much smoother: name tags are drawn in one batch and holograms behind walls are no longer checked every frame (in our test the 1 % lows went from 397 to 1056 FPS). On 1.8.9's Vulkan renderer also: sign text is cached, text is drawn faster, block entities with nothing to draw are skipped and the rest are culled properly, and mob skulls and banner poles are baked into the world like normal blocks (the same renderer work for 1.7.10 comes in the next update).
+- The tab list is cached instead of being redrawn every frame.
+- New Low latency option (Video Settings > Performance, Vulkan renderer on 1.8.9; 1.7.10 next update): the game waits for each frame to finish before reading your mouse and keys, so what you see is more up to date. It costs some FPS, so it is off by default.
+- Pistons no longer make blocks blink for a moment when they finish moving (1.8.9 Vulkan).
+- Entity models (players, mobs, armour stands) take less work to draw (1.8.9 Vulkan).
+
+**Menu and settings clean-up**
+- One card per feature: the server's TNT timer, boss bars, team view and cooldowns are now a switch on luka's own card instead of separate cards. The camera options (view bobbing, hurt camera, shake) are one Camera card.
+- Cooldowns only show timers your server sends; luka no longer guesses pearl, gapple or combat-tag timers.
+- Video Settings is now the one place for performance options, and luka's block entity and dropped item distances also set the limits of the other luka performance mods. Nametag distance has one slider there.
+- Search finds options inside cards and Video Settings rows too, and jumps there.
+- Big cards are tidier: Hitboxes, Crosshair, FOV Changer, Zoom and others only show the rows that matter for what you switched on (nothing was removed).
+- New options: Reach decimals, Armour low warning and held item, Potion names/order/blink when ending, item counter warnings, Direction degrees, extra chat highlight words, Motion blur "trail tuned for (fps)", a Throws volume slider, Colored Fire card.
+- Delete, reset and quit buttons ask for a second click, so you can't do it by accident. Escape goes back one step.
+- The main menu has one MODS button.
+- F3+B turns the Hitboxes module on and off.
+- New defaults for new players: Keystrokes and Toggle Sprint on, Block Overlay and Hitboxes off, Waypoints on with death waypoints off.
+- Fixed: the motion blur key and its card could disagree, and Dynamic FOV could wipe your FOV Changer values.
+
+**Server list**
+- The multiplayer screen has a compact grid view and server categories (tabs you make yourself; drag a server onto a tab).
+- Servers that only worked with "play." in front now ping and join normally: the server address lookup (SRV) no longer fails quietly.
+
+**Other**
+- Fullbright: a Toggle Fullbright key (Controls, luka) that also flips the luka card, and it remembers its state.
+- Resource packs screen: an Open pack folder button.
+- 1.7.10: your own potion particles (like Speed) no longer float in front of your face in first person.
+- Linux (1.8.9): the Vulkan renderer's Linux library is rebuilt with all the latest renderer fixes. Linux was running an older build, which could show glitches such as broken or doubled players in replays.
+
+**26.3 is paused**
+- luka for 26.3 (beta) is taken out for now: 26.3's movement smoothing (a Minecraft bug fixed only in 26.4) makes it feel bad for PvP, and most of you asked for 1.21.11. luka for 1.21.11 is next. If you had 26.3 selected, the launcher switches you to 1.8.9; your 26.3 files stay on your PC.
+
+**Launcher**
+- The VERSION row now has 1.8.9 and 1.7.10.
+- What's New scrolls with the mouse wheel, so long updates like this one fit.
+- Settings: a Java arguments box, a warning when you give the game more than 75 % of your RAM, and a cleaner layout.
+- Java arguments are handled safely: options written as two words (like --add-opens) work, unknown -XX options are skipped instead of stopping the game, your own garbage collector replaces luka's, and options that would stop the game (like -version) are left out with a warning. If the game stops while you have Java arguments set, the launcher tells you.
+- The HOME / SETTINGS / ABOUT tabs and the bottom line are centred, the logo sits level with the tabs, and paragraphs have tighter line spacing.
+
+## 1.8.12
+- Hitboxes: "Eye line" (the red line) and "Look direction" (the blue line) are now in the module's main settings, so you can turn them off without opening the advanced options.
+
+## 1.8.11
+- Replays show your inventory the way your game had it: moving items around no longer leaves the wrong item in your hand in the replay (1.8.9 and 1.7.10).
+
+## 1.8.10
+- Replay renders now have sound: every sound the game plays during the replay is put into the video at the right moment, at any frame rate and with any number of subframes. Your own footsteps, mining, block breaking and hurt sounds are recorded too (1.8.9 and 1.7.10). The master volume slider does not affect it, so you can mute the game while rendering.
+- Hit colour: with a shader pack on, hurt mobs and players flash again (they showed no hit colour at all), and the DamageTint module's colour shows there too. Search "hit color" to find the module.
+
+## 1.8.9
+- Launcher: if Windows (Smart App Control) blocks the Vulkan renderer, the launcher now tells you so and how to fix it, and switches you to the Normal renderer.
+
+## 1.8.8
+- Replays show the game the way you saw it: blocks you place or break appear at once instead of one ping late, and your own mining cracks and block-break particles and sounds are recorded too (1.8.9).
+- Shader packs: Lumina's colored lighting (Advanced Color Tracing) no longer turns the world pink. Some shader packs leave values unset, and luka's Vulkan renderer now starts them at zero like OpenGL does.
+
+## 1.8.7
+- Name tags: ice, stained glass and water behind a player are no longer drawn over their name tag.
+
+## 1.8.6
+- Crash helper: when your game crashes, the launcher now notices and asks if you want to send the logs to luka's team so they can help you. You get a report id to quote on luka's Discord.
+- Logs you send no longer contain your PC's user name, computer name, e-mail or IP addresses (sign-in tokens and game chat were already taken out).
+
+## 1.8.5
+- Custom skies now work like OptiFine: while a resource pack's sky is on, the game's own dark lower sky is switched off and the pack's whole sky shows, also below the horizon. No more black square or box when you look down into the void.
+
+## 1.8.4
+- Screenshots: Copy works again (1.8.3 broke it with "HeadlessException") and is now fast: a small helper starts with your first screenshot, so each Copy no longer waits for Windows to start one.
+- Custom skies: no more square when you look down. The lower part of the sky now fades smoothly into the sky below the horizon, with no edges.
+
+## 1.8.3
+- Screenshots: Copy is now instant. It used to wait until the picture was fully saved and shrunk, which took a few seconds.
+- Custom skies: looking down into the void now shows the pack's sky instead of a box.
+
+## 1.8.2
+- Shaders: new Shader settings screen (Video Settings > Shaders... > Shader settings...). Change a pack's own options and pick its presets (Low, High, Ultra and so on), like in OptiFine. Changes apply when you press Apply or Done, and are kept for each pack.
+- Custom skies from resource packs no longer show a black square when you look down into the void.
+- Name tags show faintly through walls again, like in vanilla ("Blocked by walls" on the Labels card is now off by default).
+- Screenshots: several screenshots in a row no longer stack into one chat line, so each one keeps its own buttons. Copying a screenshot to the clipboard is now instant on Windows.
+
+## 1.8.1
+- Shaders: name tags are no longer affected by shader packs. They look the same as without shaders, stay sharp, and still hide behind blocks.
+- Shaders: the flat dark-blue square some packs showed in the sky (below the horizon) is gone.
+
+## 1.8.0
+- New: shader packs on the Vulkan renderer, on 1.8.9 and 1.7.10 (Windows for now; Linux comes in a later update). Put an OptiFine shader pack (.zip or folder) in your shader pack folder, then pick it under Video Settings > Shaders... (the screen has a button that opens the folder). Tested with BSL, Complementary Reimagined and Sildur's Vibrant. Shaders also show in replays and in rendered replay videos.
+- With shaders off, nothing changes and you keep the same FPS. While a pack is on, the game runs slower, as with any shader. After turning a pack off, restart the game to get all your FPS back.
+- Shader packs need the Vulkan renderer: pick VULKAN under RENDERER in the launcher. On the Normal renderer the Shaders screen says so.
+
+## 1.7.4
+- New: Instant Replay, the first card in the luka menu. While it is on, luka keeps the last moments of your game, and pressing its key (F9 until you change it on the card) saves them as a replay clip under Replays, ready to watch or render. Pick how long a clip is: 30 seconds to 3 minutes (1:30 by default). Turn the card off and nothing is kept. On 1.8.9 and 1.7.10.
+- The title screen and the launcher now show your real luka version instead of "1.0.0". Luka Online also sends the right version again.
+
+## 1.7.3
+- Resource packs: packs you add to your pack folder while the game is running now load when you press Done. Before, they showed up in the list but nothing happened until you restarted.
+- New players now start with distance fog off. Fog in water and lava stays on, and your own setting is not changed.
+
+## 1.7.2
+- Luka Online now also sends your luka version, Minecraft version and renderer with its online signal, so the luka team can see which versions are in use. Only the team sees them, never your friends. The privacy page has the details.
+
+## 1.7.1
+- Custom skies from resource packs no longer show a wedge of plain blue sky toward the horizon at low render distance (4 chunks), on 1.8.9 and 1.7.10.
+- Nametags: the luka icon shows once, next to the player's name, and no longer also on the score line some servers put under names ("20 ❤"), on 1.8.9 and 1.7.10.
+- 26.3 (beta): typing works again in the luka menu's search, the friends list and messages.
+
+## 1.7.0
+- luka for Minecraft 26.3 (beta). Pick 26.3 under VERSION in the launcher. It has the luka menu (Right Shift), the HUD editor, the HUD mods, Luka Online and the replay mod, and runs on Vulkan or Normal with Sodium. It is a beta: tell us what breaks.
+- New players on 26.3 start with luka's optimized video settings, as on 1.8.9 and 1.7.10.
+- Toggle Sprint: "Toggle sneak" and "Sneak in containers" are now off until you turn them on, on every version. If you already use the card, your settings stay as they are.
+
+## 1.6.12
+- The launcher's replay editor has been removed. Replays are still recorded, watched and rendered in game (Replays on the title screen).
+- The launcher's SERVERS tab and Quick Connect are gone. Join servers from the game's own multiplayer list.
+
+## 1.6.11
+- Replays: long recordings made at very high FPS open again. A few minutes recorded at tens of thousands of FPS could fail with "Java heap space" in the replay list and the editor; such recordings now load using a small part of the memory, and the FPS counter in the replay still shows the FPS you really had.
+- Replay renders on the Vulkan renderer wait for the world to be built, even on PCs that build chunks slowly. Before, a render could give up waiting after a few slow frames and show missing blocks for the rest of the video.
+
+## 1.6.10
+- Replay renders keep the game's colours. Videos are now converted with the HD colour standard (BT.709) and say so inside the file, so players, editors and frame-blending tools show them as the game drew them. Before, reds and greens came out slightly shifted in most players. Lossless renders keep the full colour range, so no shades are merged.
+
+## 1.6.9
+- Motion Blur now matches how blur looks in other clients at around 240 FPS. Note: the same level now gives a much shorter trail than before, so you may want to raise your level. New installs start at level 5. V1 Phosphor's strength per level changed slightly (0.72 at level 1 up to 0.99 at level 10).
+- Menu Blur (the blurred world behind menus) has its own card under Visuals instead of a switch in Settings > General. It is off by default; turn it on in the card if you want it.
+- Potion counter: new "Numbers only" option shows just the count (12) instead of "Health potions: 12".
+- Overlay Tweaks: new "Clear water" and "Clear lava" options. With your head in water or lava you see as far and as clearly as in the open, without the blue or red fog. The water or lava itself, and its surface, still show.
+- No Glint: new "Glint toggle key" on the card. Press it in game to hide or show the enchantment shine, even while the card is off.
+- Replays: your own hit particles now appear at the moment they did in your game, instead of popping in a moment late, part-way through their motion.
+- Replay renders with "Blending in mod": choose how the moments in each frame are weighted (Equal, Ascending, Descending, Pyramid, Gaussian, Gaussian sym, Gaussian reverse) and the Intensity of the blur (0.25 to 2; above 1 neighbouring frames share moments for a heavy smear). Equal at 0.5 looks the same as before. luka's Motion Blur now pauses during a blended render, so the two blurs no longer stack, and comes back afterwards.
+- The replay menu is laid out in two columns (Replay and Render settings) so it fits on the screen at every GUI scale.
+
+## 1.6.8
+- Saturation no longer draws a light bar behind the hunger icons. That bar (exhaustion) is now an option on the Saturation card, off unless you turn it on.
+- Chat has its own card in the mods list (it was under Settings > General). Its on/off switch now shows or hides chat completely. If you had it off before, it is switched on for you with every chat option at Minecraft's normal behaviour, so your chat stays as it was.
+- Scoreboard: turning it off (its card switch, or the red X in the HUD editor) now hides the scoreboard completely, the server's own one included. Turn it on again to bring it back.
+- HUD editor: the button that hides a box from your HUD is now an eye (crossed out while hidden), and the button that turns the mod off is a red X. The instructions at the top of the HUD screen now wrap and sit on a dark plate instead of running off the screen.
+- Chat Macros: each macro's key is set right on the Chat Macros card, next to its text. The macro keys are no longer listed in Controls or on the Keybinds card. Keys you already set are kept.
+- FPS Profiler has its own card in the mods list (it was under Settings > Performance), with its start/stop key on the card.
+
+## 1.6.7
+- Discord status: while the launcher is open your Discord profile shows luka ("Idle / In the launcher"), and while you play it shows luka's and Minecraft's version and where you are (menus, singleplayer or the server), with Website and Discord buttons. Closing the game goes back to Idle. In game, the Discord Status module chooses what is shown (server, version, the buttons, or nothing while you play); Streamer mode hides the server. Turn it all off with DISCORD STATUS on the launcher's Settings page.
+- luka's website links to luka's Discord (top bar and a Join the Discord button).
+- The launcher shares your Discord name and the Minecraft names of its saved accounts with luka's team (see the privacy page); the same switch turns that off.
+
+## 1.6.6
+- Your session ID (Minecraft's sign-in token) is no longer written into the game log. Minecraft itself logged it on every start, so it also ended up in SEND LOGS reports. luka now hides it in the game log and in the launcher's log, removes it from old logs and Java crash files on your PC before each start, and checks everything SEND LOGS sends for sign-in secrets (tokens, keys, passwords) as well.
+- SEND LOGS: older game logs now have game chat taken out too (only the newest log had it removed before).
+
+## 1.6.5
+- Menus outside a world (title screen, server list, luka's menus) no longer run at Minecraft's hidden 30 FPS, which made the mouse feel laggy there. With Main menu FPS on Off they follow your Max Framerate; on Unlimited, your screen's refresh rate.
+- SEND LOGS (launcher Settings page, and bottom left of luka's title screen in the game) sends luka's team the logs they need when something goes wrong, with a note from you. You tick what goes: game log (without chat), crash reports, FPS Profiler results, replay render logs, launcher log, settings, system and mod list. You get a report id to quote on Discord. Nothing is sent unless you press SEND; see the privacy page.
+- Debug mode for GPU usage and FPS problems: in the launcher's SEND LOGS window choose "Record a debug session first", press PLAY and play until the problem shows, then close the game. luka records GPU and CPU use, clocks, temperature and FPS once a second, then opens SEND LOGS again so you can send it.
+- Replay editor: the editor starts its own render game when it opens and keeps it for every preview and render, so a preview or render starts in seconds instead of waiting for the game to load each time. With the Vulkan renderer that game has no window at all (Windows and Linux). It closes with the editor (or when you press PLAY).
+- Replay editor: previews are made by themselves when you add a recording to the edit (no need to press MAKE PREVIEWS). Pressing RENDER while they are being made starts the render right after them.
+- Replays (Vulkan renderer with borderless or fullscreen): long renders no longer slow down as they go. The game was being resized back to the window size on every frame during a render.
+- Replays (Vulkan renderer): videos no longer run one frame behind, and no longer now and then repeat a frame where the picture changes (a chest opening, a hit).
+- Replays: luka's HUD in a video is drawn fresh for every frame (with "HUD refresh rate" below 250 it could show the HUD of an earlier frame).
+- Replay editor (Linux, Normal renderer on 1.8.9): the game window is hidden completely during renders instead of minimised.
+
+## 1.6.4
+- Replay editor (Linux): renders and previews no longer show the game window; it is minimised as soon as it opens, like the hidden window on Windows. "Hide the game window" is now in the editor on Linux too.
+
+## 1.6.3
+- Friends: message your luka friends. Press MSG next to a friend in Friends. New messages also show in chat (a burst shows three lines and a count). Only friends can write to you; messages are kept for 30 days, and removing a friend deletes your conversation. See the privacy page.
+- Luka Online: names, server addresses and messages from other players are shown as plain text only, so nobody can put colours, fake lines or hidden characters into your chat or menus.
+- Friends on an offline account: the Friends screen now says friends need a Microsoft account, instead of "Offline" or "Can't reach luka online".
+- Replays: a server menu (a queue menu, for example) the player opened before the start of a clip, preview or replay no longer stays over the whole video. Recordings were fine; only playback kept the menu.
+
+## 1.6.2
+- Replays: in recordings made before 1.5.9, a chest or server menu (a queue or kit menu, for example) the player opened no longer stays on screen for the rest of the replay, previews and videos. Those recordings never saved the menu closing, so chests and menus are not drawn over them at all. Recordings made with 1.5.9 and later show them as before.
+- Replays: a chest or menu the recorded player opened no longer leaves the replay blurred (with GUI blur on) until the recording closes it.
+
+## 1.6.1
+- Replay editor: 1.7.10 recordings work. Before, every 1.7.10 recording showed "not a recording" and could not be added.
+- Replay editor (Linux): if ffmpeg is missing, the editor tells you to install it with your package manager instead of asking for ffmpeg.exe.
+
+## 1.6.0
+- New replay editor: press REPLAY EDITOR in the launcher, next to PLAY. It works like a video editor: a big preview, and a timeline where your clips sit end to end. Drag a clip's edges to trim it, drag clips to change their order, and render them into one video.
+- Press MAKE PREVIEWS to see pictures of your recording along the timeline. Then PLAY (or SPACE) plays the clip, and clicking the time ruler moves the playhead.
+- Cut a recording into as many clips as you like: S (or SPLIT) cuts at the playhead or where your mouse is, and right-click on the timeline lets you split, start or end the clip there.
+- Renders from the editor run in the background with the game window hidden (Windows), and the game closes by itself when the video is done. You can untick "Hide the game window" to watch.
+- Editor: slow motion and speed per clip (0.25x to 4x, "Clip speed" above the preview).
+- Editor: your kills show as red marks on the timeline (from the death messages in the recorded chat). K jumps to the next kill, SHIFT+K to the previous one.
+- Editor: undo and redo (CTRL+Z, CTRL+Y).
+- Editor: choose how the video looks, for that video only: field of view, render distance, brightness, particles, view bobbing, time of day, clear weather and a resource pack. You can hide the whole HUD, the hand, crosshair, chat, scoreboard or nametags, and pick which luka HUD parts show (for example no FPS counter). Your own game settings stay as they are.
+- Replays (Normal renderer): fixed renders and the viewer showing only sky, hand and HUD (no ground, no players) for the whole video when the recording started with you standing still.
+- Replays: a render that starts partway into a recording (a cut clip, or a selected range) no longer begins with a broken frame (black world, doubled HUD) or missing ground. It now waits a moment until the world, the chunks and the skins have loaded before the first frame is saved.
+- Videos need ffmpeg, as before: if luka can't find it, the editor asks you to pick ffmpeg.exe once.
+
+## 1.5.9
+- Replays: when the recorded player opens a chest, the replay keeps playing. Before, the chest screen took over and you had to press E or Esc to continue.
+- Replays: chests and other containers the player opened, and their own inventory (E), are shown over the replay and in rendered videos, with the items that were in them. Switch it off with "Show opened chests" in the replay menu. Closing a chest and opening your own inventory are only saved in recordings made with this version.
+
+## 1.5.8
+- Replays: you can type a frame rate up to 1,000,000 fps (was 20,000). Expect very long renders and very large files at those rates: the check before rendering shows how big and how long it will be.
+
+## 1.5.7
+- Replays: the enchantment shine on items moves at its normal speed in renders. Before, it ran at the render's own speed, so at high frame rates it raced and flickered.
+- Replays: the render log is written again on setups whose game window library had no fullscreen check.
+
+## 1.5.6
+- Replays: if you use the Dynamic FPS mod, it is switched off while a replay is open (and back on afterwards), so it can no longer slow down or stutter a render.
+- Vulkan renderer (1.8.9): fixed scrambled or frozen frames in replay renders after the game window was resized or switched to fullscreen.
+
+## 1.5.5
+- Replays: choose the video size in the render menu (720p, 1080p, 1440p, 4K, or type any size such as 2560x1080), independent of the game window.
+- Replays: a render keeps its full speed when you tab out or minimise the game; "Limit FPS when unfocused" no longer slows it down.
+
+## 1.5.4
+- Replays: video renders use AMD and Intel graphics cards too (AMD AMF and Intel Quick Sync on Windows, VAAPI on Linux), not only NVIDIA. Without one, the CPU encoder is used as before.
+
+## 1.5.3
+- Replays on the Vulkan renderer: a render waits until the terrain in view is built, so a cut no longer starts with missing walls and ground (or, on 1.8.9, players standing in them).
+
+## 1.5.2
+- Replays: the FPS counter changes once a second, like in game, instead of on every frame.
+
+## 1.5.1
+- Replays: particles from your own hits (crits, Sharpness sparks), death effects and other effects show up in replays and renders again.
+- Replays: you can type a frame rate up to 20,000 fps. Very high frame rates are encoded on the graphics card where it can, and a check before rendering shows how big and how long a large render will be.
+
+## 1.5.0
+- luka is open source again, under the GNU GPL v3: the code is at github.com/lukalul/luka-client, and the Vulkan renderer's at github.com/lukalul/luka-vulkan.
+- luka's mods are plain files again, no longer protected: you no longer need a signed-in Microsoft account to play, and offline names work again.
+- Without an internet connection, luka still starts for up to a day with the last update list.
+- The launcher no longer sends a checksum of your mod files when you play. Crash reports stay.
+- Replays: the replay menu has a box next to Video fps where you can type any frame rate from 1 to 1000.
+- 1.7.10: Borderless fullscreen now works on the Normal renderer too.
+
+## 1.4.1
+- Video Settings is one screen again, laid out like OptiFine: the main page, then Quality, Details, Performance, Animations and Other. The separate renderer settings screen is gone; its options now live on these pages.
+- Every particle switch is on the Animations page, with All ON and All OFF buttons. Each switch is simply on or off: the old All / Decreased / Minimal setting is gone.
+- New players start with optimal settings: only crit, sharpness and potion particles, Fast graphics, no smooth lighting or clouds, render distance 8 and no frame cap. Your own settings are not changed; Other > Reset video settings applies the same set whenever you like.
+- Envoy: chat icons show at full brightness again, coloured fire shows its real colour (also on your own screen), and unused staff nametag settings are gone.
+
+## 1.4.0
+- Zoom, Time Changer, Hitboxes, Crosshair, Nametags, Crash Patch, FOV Changer, Sound Tweaks, Screenshot Message, TNT Countdown, Damage Tint, Freelook, Overlay Tweaks, Render Tweaks, Dropped Item Tweaks, Confirm Disconnect, Scroll Tweaks, Shake Tweaks, Smooth Skies, Numerical Enchantments and custom colours are rebuilt from the ground up as luka's own code.
+- Renamed: PolyZoom is now Zoom, PolyTime is now Time Changer, PolyHitbox is now Hitboxes and PolyCrosshair is now Crosshair. Your key bindings move with them.
+- The settings of the rebuilt mods start fresh once with their new defaults. Whether each mod is on, where it sits on your HUD and its HUD style are kept.
+- Freelook turns the camera again (it could leave the view stuck).
+- Zoom: stepping back now goes all the way to no zoom, and calm view bob no longer jitters while walking zoomed in.
+- Envoy: the /envoy commands (waypoints and the rest) work again.
+- Prism Launcher packs are no longer offered: use the luka launcher.
+- New Auto Center Inventory switch in Settings > General (on by default): your inventory stays in the middle of the screen while potion effects are active.
+- Fixed a few features that quietly fell back to vanilla in the protected builds since 1.1.0, such as the static enchanting-table book.
+- The launcher no longer costs you frame rate while it stays open: it stops redrawing itself while you play.
+- Linux: the launcher now uses your desktop's cursor size and theme.
+
+## 1.3.0
+- Tidier mods menu: Chat, Raw Input, Scroll Tweaks, Sound Tweaks, Auto Reconnect, Confirm Disconnect, Screenshots, Discord Status, Luka Online, Crash Patch and Numerical Enchantments are now switches in Settings > General; FPS Profiler is in Settings > Performance and menu blur in Settings > Style.
+- Toggle Sprint now does sprint and sneak in one module: Sprint can be Toggle, Always (nothing to press) or Off, plus Toggle sneak. Your old Always sprint and Toggle sneak settings carry over. Every status line ([Sprinting (Toggled)] and the rest) can be edited.
+- New Boss bar HUD element: move, resize or hide the boss bar in the HUD editor.
+- New Nick Hider (show a different name for yourself, hide skins) and Tab List (ping as a number with colours, highlight your own row, row tint by ping, no background or borders) mods.
+- Style presets: save your Style settings as a named preset and switch between them. Dark and Light are included.
+- Every HUD module has a "Hold to show" key: hold it to show a hidden module (or hide a shown one).
+- FPS, CPS, Ping, Memory, Reach and Combo: your own format, hide below or above a value, and colour by value. Brackets can now be Off, Always or When background is off.
+- New Performance switches: Fewer ambient effects, Particle collisions, Hide arrows in the ground, Hide arrows in flight, and frame rate caps for the main menu, pause menu, containers and the HUD editor. Entity shadows moved to Performance (and now works on 1.7.10).
+- 1.7.10: the hit colour now matches vanilla 1.7.10, and HitFix no longer makes the hurt camera shake twice on some servers.
+- Server titles show the right colours again.
+- Removed: Always sprint and Toggle sneak (now in Toggle Sprint), Hide Blocks (use Hide foliage), and the server features Colored Fire, Custom Models, Limbs, Vignette, Hex Chat Colours, Lightning, Glow and Markers. Waypoints and server boss bar styles stay.
+
+## 1.2.0
+- New Saturation mod (on by default): a gold outline on the hunger bar shows your saturation, a light bar behind it shows exhaustion, and holding food flashes the hunger and saturation it would give. "Potential health restored" can be switched on in its options. The outline follows your resource pack's own food icon.
+- 1.7.10: slim (Alex) skins and full 64x64 skins with jacket, sleeves and pants layers, for every player and your own first-person arm. Always on.
+- New mods menu look: see-through glass cards, green when a mod is on and red when it is off, live previews of HUD mods, and Add to HUD, Enable and Options buttons on every card.
+- The whole luka menu and HUD now use the Minecraft font, and the menu follows your GUI Scale setting, so it stays sharp at every size. Small windows get a compact layout.
+- New Brackets option for text HUD mods (FPS, CPS, Ping, Clock and more), like [120 FPS]. Set it for all of them on the Style page.
+- Vulkan renderer: removed present pacing. Every frame goes straight to the screen again.
+
+## 1.1.0
+- The launcher replaces older luka files left in your install with the current ones when you press Play. Your settings, worlds and other mods stay as they are.
+- New: copy a Lunar Client profile into luka (luka menu > Profiles > Copy from Lunar Client). Mod switches and HUD positions come along; your current layout is kept as its own profile.
+- 1.7.10: fixed the title screen showing the vanilla menu with the picture squeezed into a corner.
+- Envoy's settings in the luka menu and the Replays button on the title screen work again.
+- HCF Optimizer and FastPacks settings keep their names in the settings files again (the previous update could reset them once).
+- 1.8.9 Vulkan renderer: works on Linux again.
+
+## 1.0.0
+- First public release of luka for Minecraft 1.8.9.
+- Choose the Normal or Vulkan renderer in the launcher.
+- Video settings for render distance, performance, quality and animations.
+- Entities and dropped items behind walls are skipped, for more FPS in big fights.

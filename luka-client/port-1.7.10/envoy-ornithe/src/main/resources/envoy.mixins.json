@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "package": "dev.envoy.mixins",
+  "plugin": "dev.envoy.MixinAudit",
+  "compatibilityLevel": "JAVA_8",
+  "minVersion": "0.7.11",
+  "client": [
+    "MixinMinecraft",
+    "MixinCombat",
+    "MixinEntityRenderer",
+    "MixinGuiIngame",
+    "MixinNetHandlerLoginClient",
+    "MixinNetworkManager",
+    "MixinRendererLivingEntity",
+    "MixinRenderItem",
+    "MixinItemRenderer",
+    "MixinRenderFire",
+    "MixinFireOverlay",
+    "MixinGuiContainer",
+    "MixinGuiScreen",
+    "MixinFontRenderer",
+    "MixinS3EPacketTeams"
+  ]
+}

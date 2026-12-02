@@ -1,0 +1,25 @@
+{
+  "required": false,
+  "package": "dev.hcfopt.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "MinecraftMixin",
+    "ServerAddressSrvMixin",
+    "WorldLightMixin",
+    "EntityItemMixin",
+    "EntityXPOrbMixin",
+    "EntityLivingBaseMixin",
+    "EntityAccessor",
+    "WorldMixin",
+    "TileEntityRendererDispatcherMixin",
+    "RenderEntityItemMixin",
+    "EffectRendererMixin",
+    "RenderManagerMixin",
+    "RenderGlobalCloudsMixin",
+    "OslServerRaceMixin",
+    "OslIntegratedServerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

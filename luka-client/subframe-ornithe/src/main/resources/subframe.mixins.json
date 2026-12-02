@@ -1,0 +1,29 @@
+{
+  "required": true,
+  "package": "dev.subframe.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "RenderItemGlintMixin",
+    "MinecraftMixin",
+    "MinecraftAccessor",
+    "NetHandlerLoginClientMixin",
+    "NetworkManagerMixin",
+    "NetworkManagerAccessor",
+    "GuiMainMenuMixin",
+    "GuiScreenAccessor",
+    "RenderGlobalAccessor",
+    "EntityRendererAccessor",
+    "EntityAccessor",
+    "DataWatcherAccessor",
+    "GuiIngameMixin",
+    "WorldMixin",
+    "EntityRendererHandMixin",
+    "RenderPlayerFreecamMixin",
+    "PlayerControllerMPMixin",
+    "SoundManagerMixin",
+    "EntityPlayerSPSoundMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
