@@ -89,8 +89,8 @@ public final class LukaMainMenu extends GuiMainMenu {
     private void layout() {
         float bw = Math.min(184f, Math.max(136f, width - 80f));
         float bx = width / 2f - bw / 2f;
-        mainButtons.get(0).set(bx, height / 2f + 6, bw, 24);
-        mainButtons.get(1).set(bx, height / 2f + 38, bw, 24);
+        mainButtons.get(0).set(bx, height / 2f + 8f, bw, 24f);
+        mainButtons.get(1).set(bx, height / 2f + 40f, bw, 24f);
         LukaFontRenderer font = Fonts.regular();
         float limit = width - 40;
         float x = 124;
@@ -128,12 +128,10 @@ public final class LukaMainMenu extends GuiMainMenu {
             drawTopBar(mouseX, mouseY, now);
 
             Button single = mainButtons.get(0), multi = mainButtons.get(1);
-            float cardX0 = single.x - 18f, cardX1 = single.x + single.w + 18f;
-            float cardY0 = height / 2f - 82f, cardY1 = multi.y + multi.h + 16f;
-            Draw.rounded(cardX0 - 2f, cardY0 + 3f, cardX1 + 2f, cardY1 + 5f, 14f, 0x3C07040B);
-            Draw.rounded(cardX0, cardY0, cardX1, cardY1, 12f, 0xA4130F18);
-            Draw.rounded(cardX0 + 1f, cardY0 + 1f, cardX1 - 1f, cardY0 + 28f, 11f, 0x0EFAD4E5);
-            Draw.roundedOutline(cardX0, cardY0, cardX1, cardY1, 12f, 1f, 0x3EF4A8C7);
+            float cardX0 = single.x - 16f, cardX1 = single.x + single.w + 16f;
+            float cardY0 = height / 2f - 78f, cardY1 = multi.y + multi.h + 16f;
+            Draw.rounded(cardX0, cardY0, cardX1, cardY1, 12f, 0xB814101A);
+            Draw.roundedOutline(cardX0, cardY0, cardX1, cardY1, 12f, 1f, 0x48F4A8C7);
             for (Button b : mainButtons) b.drawGlass(mouseX, mouseY, now);
             drawLogo(now, slide);
 
@@ -437,15 +435,9 @@ public final class LukaMainMenu extends GuiMainMenu {
             fade(inside(mx, my), now);
             float ease = hover * hover * (3f - 2f * hover);
             float r = 7f;
-            if (ease > 0.01f) {
-                int glowAlpha = (int) (46 * ease);
-                Draw.rounded(x - 1.5f, y - 1.5f, x + w + 1.5f, y + h + 1.5f, r + 1.5f, (glowAlpha << 24) | (ACCENT & 0xFFFFFF));
-            }
-            int fill = Draw.lerpColor(0xC21B1522, 0xD8D47BA3, ease);
-            int border = Draw.lerpColor(0x45F4A8C7, 0xE6FAD4E5, ease);
+            int fill = Draw.lerpColor(0xCC1E1726, 0xE6D97FA8, ease);
+            int border = Draw.lerpColor(0x4CF4A8C7, 0xF2FAD4E5, ease);
             Draw.rounded(x, y, x + w, y + h, r, fill);
-            // Subtle top specular highlight for frosted glass depth
-            Draw.rounded(x + 1f, y + 1f, x + w - 1f, y + h * 0.48f, r - 1f, Draw.lerpColor(0x10FFFFFF, 0x22FFFFFF, ease));
             Draw.roundedOutline(x, y, x + w, y + h, r, 1f, border);
 
             // Minimal vector icon on the left
