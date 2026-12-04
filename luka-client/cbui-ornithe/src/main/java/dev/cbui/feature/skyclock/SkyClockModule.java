@@ -67,6 +67,17 @@ public final class SkyClockModule extends FeatureModule implements Features.Sync
   /** While above zero, reads of the world time return the stored value (the world's own clock step). */
   private int rawReads;
 
+  /**
+   * Seamless lobby-switch sky carryover: when Sarcio skips GuiDownloadTerrain on lobby/match swaps, the new
+   * WorldClient starts at worldTime=0 (06:00 dawn) for 1-3 ticks until S03PacketTimeUpdate arrives, flashing the
+   * dawn custom-sky layer. Hold the previous world's server time until that packet lands (or the timeout expires).
+   */
+  private static final long CARRYOVER_TIMEOUT_NS = 2_000_000_000L;
+  private static Object pendingWorldInfo;
+  private static long pendingSinceNs;
+  private static long lastServerTime;
+  private static boolean hasLastServerTime;
+
   public SkyClockModule() {
     super("Time Changer", false);
   }
@@ -83,6 +94,59 @@ public final class SkyClockModule extends FeatureModule implements Features.Sync
   }
 
   // ---- hooks ---------------------------------------------------------------------------------------------------
+
+  /** Called from Minecraft.loadWorld(WorldClient, String) before the client world switches. */
+  public static void onWorldChange(net.minecraft.client.multiplayer.WorldClient oldWorld,
+      net.minecraft.client.multiplayer.WorldClient newWorld) {
+    if (newWorld == null) {
+      pendingWorldInfo = null;
+      hasLastServerTime = false;
+      return;
+    }
+    if (oldWorld != null && oldWorld != newWorld && oldWorld.getWorldInfo() != null) {
+      if (!hasLastServerTime || oldWorld.getWorldInfo() != pendingWorldInfo) {
+        SkyClockModule module = Features.get(SkyClockModule.class);
+        if (module != null) module.rawBegin();
+        try {
+          lastServerTime = oldWorld.getWorldInfo().getWorldTime();
+          hasLastServerTime = true;
+        } finally {
+          if (module != null) module.rawEnd();
+        }
+      }
+      pendingWorldInfo = newWorld.getWorldInfo();
+      pendingSinceNs = System.nanoTime();
+    } else {
+      pendingWorldInfo = null;
+    }
+  }
+
+  /** Called from NetHandlerPlayClient.handleTimeUpdate after the server's real time is applied. */
+  public static void onServerTimeUpdate(long packetWorldTime) {
+    pendingWorldInfo = null;
+    lastServerTime = Math.abs(packetWorldTime);
+    hasLastServerTime = true;
+  }
+
+  /** Resolves the world time to display: Time Changer if active, else seamless carryover across lobby swaps. */
+  public static long displayTime(Object worldInfo, long stored) {
+    SkyClockModule module = Features.get(SkyClockModule.class);
+    if (module != null && module.rawReads > 0) return stored;
+    if (module != null && module.enabled()) return module.worldTime(worldInfo, stored);
+    if (pendingWorldInfo != null && worldInfo == pendingWorldInfo && hasLastServerTime) {
+      if (System.nanoTime() - pendingSinceNs < CARRYOVER_TIMEOUT_NS) return lastServerTime;
+      pendingWorldInfo = null;
+    }
+    return stored;
+  }
+
+  /** Test helper: simulates a lobby transition with raw WorldInfo tokens. */
+  public static void setCarryoverForTest(Object pendingInfo, long previousTime, long ageNanos) {
+    pendingWorldInfo = pendingInfo;
+    lastServerTime = previousTime;
+    hasLastServerTime = previousTime >= 0;
+    pendingSinceNs = System.nanoTime() - ageNanos;
+  }
 
   /** The time the client world should report: same day, chosen time of day. Other worlds keep theirs. */
   public long worldTime(Object worldInfo, long stored) {

@@ -358,6 +358,17 @@ public final class CheckSuite {
     dev.cbui.feature.guiscale.GuiScaleModule.pop();
     equal(3, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "empty stack falls back to global/vanilla");
     m.enabled(false);
+
+    // Lobby sky time carryover
+    Object newWorldToken = new Object();
+    Object otherWorldToken = new Object();
+    dev.cbui.feature.skyclock.SkyClockModule.setCarryoverForTest(newWorldToken, 18000L, 0L);
+    truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(newWorldToken, 0L) == 18000L, "holds previous lobby time before S03");
+    truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(otherWorldToken, 0L) == 0L, "does not affect other worlds");
+    dev.cbui.feature.skyclock.SkyClockModule.onServerTimeUpdate(-14000L);
+    truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(newWorldToken, 14000L) == 14000L, "clears carryover on S03");
+    dev.cbui.feature.skyclock.SkyClockModule.setCarryoverForTest(newWorldToken, 18000L, 3_000_000_000L);
+    truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(newWorldToken, 0L) == 0L, "expires carryover after timeout");
   }
 
   private static boolean overlap(float[] a, float[] b) {

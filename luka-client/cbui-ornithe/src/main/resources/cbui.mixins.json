@@ -9,6 +9,7 @@
     "SkyClockWorldInfoMixin",
     "SkyClockWorldMixin",
     "SkyClockWorldClientMixin",
+    "SkyClockNetHandlerMixin",
     "SoundMixerSoundManagerMixin",
     "SoundMixerSoundManagerAccess",
     "ShotChatScreenShotHelperMixin",

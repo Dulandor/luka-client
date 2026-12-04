@@ -56,6 +56,15 @@ public abstract class MinecraftMixin {
     @org.spongepowered.asm.mixin.injection.Inject(method="runTick", at=@At("RETURN"), require=0)
     private void cbui$tick(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) { Cbui.tick(); dev.cbui.LiveProfile.tickEnd(); }
 
+    /** Carries over the previous lobby's server time until S03PacketTimeUpdate arrives so custom skies don't flash dawn. */
+    @org.spongepowered.asm.mixin.injection.Inject(
+        method="loadWorld(Lnet/minecraft/client/multiplayer/WorldClient;Ljava/lang/String;)V",
+        at=@At("HEAD"), require=0)
+    private void cbui$worldChangeTime(net.minecraft.client.multiplayer.WorldClient worldIn, String loadingMessage,
+        org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        dev.cbui.feature.skyclock.SkyClockModule.onWorldChange(((Minecraft)(Object)this).theWorld, worldIn);
+    }
+
     /** Debug mode (-Dluka.debug=true): one line a second of how the game is doing (report.DebugRecorder). */
     @org.spongepowered.asm.mixin.injection.Inject(method="runGameLoop", at=@At("HEAD"), require=0)
     private void cbui$debugFrame(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {

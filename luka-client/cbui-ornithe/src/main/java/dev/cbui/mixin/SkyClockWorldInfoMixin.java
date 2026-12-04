@@ -7,14 +7,13 @@ import net.minecraft.world.storage.WorldInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-/** Time Changer: the client world's time of day as the player chose it. */
+/** Time Changer + seamless lobby-switch sky carryover on {@link WorldInfo#getWorldTime()}. */
 @Mixin(WorldInfo.class)
 public abstract class SkyClockWorldInfoMixin {
   @ModifyReturnValue(method = "getWorldTime", at = @At("RETURN"), require = 0)
   private long cbui$shownTime(long stored) {
     try {
-      SkyClockModule module = SkyClockModule.active();
-      return module == null ? stored : module.worldTime(this, stored);
+      return SkyClockModule.displayTime(this, stored);
     } catch (Throwable error) {
       Cbui.reportOnce("Time Changer world time", error);
       return stored;
