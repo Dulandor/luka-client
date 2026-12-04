@@ -1,6 +1,28 @@
 #!/bin/sh
 # Builds luka-launcher and packages a self-contained Apple Silicon Luka.app bundle.
+# Options:
+#   --pkg      Also build a macOS Apple Silicon installer package (Luka-<version>-macos-arm64.pkg)
+#   --install  Also copy Luka.app into /Applications/Luka.app
 set -eu
+
+BUILD_PKG="${BUILD_PKG:-0}"
+INSTALL_APP="${INSTALL_APP:-0}"
+for arg in "$@"; do
+  case "$arg" in
+    --pkg) BUILD_PKG=1 ;;
+    --install) INSTALL_APP=1 ;;
+    -h|--help)
+      echo "Usage: $0 [--pkg] [--install]"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+LUKA_VERSION="${LUKA_VERSION:-1.9.1}"
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 LAUNCHER_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
@@ -186,3 +208,77 @@ ln -sf "Luka.app/Contents/Resources/app/luka.sh" "$OUT_DIR/luka.sh"
 
 echo "==> Built self-contained bundle: $APP_BUNDLE"
 ls -lh "$VK_DIR" "$OVR_VK" "$OVR_MODS"
+
+if [ "$INSTALL_APP" = "1" ]; then
+  echo "==> Installing $APP_BUNDLE to /Applications/Luka.app"
+  rm -rf "/Applications/Luka.app"
+  cp -R "$APP_BUNDLE" "/Applications/Luka.app"
+  codesign --verify --deep --strict "/Applications/Luka.app"
+fi
+
+if [ "$BUILD_PKG" = "1" ]; then
+  PKG_OUT="$OUT_DIR/Luka-${LUKA_VERSION}-macos-arm64.pkg"
+  PKG_WORK=$(mktemp -d "${TMPDIR:-/tmp}/luka-pkg.XXXXXX")
+  trap 'rm -rf "$PKG_WORK"' EXIT
+  PKG_ROOT="$PKG_WORK/root"
+  mkdir -p "$PKG_ROOT"
+  cp -R "$APP_BUNDLE" "$PKG_ROOT/Luka.app"
+
+  echo "==> Building Apple Silicon installer package: $PKG_OUT"
+  cat > "$PKG_WORK/components.plist" << 'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<array>
+  <dict>
+    <key>BundleHasStrictIdentifier</key>
+    <true/>
+    <key>BundleIsRelocatable</key>
+    <false/>
+    <key>BundleIsVersionChecked</key>
+    <true/>
+    <key>BundleOverwriteAction</key>
+    <string>upgrade</string>
+    <key>RootRelativeBundlePath</key>
+    <string>Luka.app</string>
+  </dict>
+</array>
+</plist>
+EOF
+  pkgbuild \
+    --root "$PKG_ROOT" \
+    --component-plist "$PKG_WORK/components.plist" \
+    --identifier "dev.luka.client" \
+    --version "$LUKA_VERSION" \
+    --install-location "/Applications" \
+    "$PKG_WORK/Luka-component.pkg" >/dev/null
+
+  cat > "$PKG_WORK/Distribution.xml" << EOF
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Luka Client ${LUKA_VERSION} (Apple Silicon)</title>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
+    <domains enable_localSystem="true"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="dev.luka.client"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="dev.luka.client" visible="false">
+        <pkg-ref id="dev.luka.client"/>
+    </choice>
+    <pkg-ref id="dev.luka.client" version="${LUKA_VERSION}" onConclusion="none">#Luka-component.pkg</pkg-ref>
+</installer-gui-script>
+EOF
+
+  productbuild \
+    --distribution "$PKG_WORK/Distribution.xml" \
+    --package-path "$PKG_WORK" \
+    "$PKG_OUT" >/dev/null
+
+  rm -rf "$PKG_WORK"
+  trap - EXIT
+  echo "==> Built installer package: $PKG_OUT"
+  ls -lh "$PKG_OUT"
+fi

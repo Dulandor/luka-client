@@ -27,14 +27,14 @@ final class Updater {
       listener.status("Test update list: launcher updates off");
       return;
     }
+    if (Platform.macos()) {
+      listener.status("Updates off (macOS build)");
+      return;
+    }
     String json = Manifests.open(Http.get(manifestUrl.trim(), null), new File(root, "manifest.json"), manifestUrl.trim());
     Map<String,String> launcher = object(json, "launcher");
     String clientId = Http.str(json, "msClientId");
     if (clientId != null && !clientId.trim().isEmpty()) listener.clientId(clientId.trim());
-    if (Platform.macos()) {
-      listener.status("Up to date (macOS ARM64)");
-      return;
-    }
     String app = System.getProperty("luka.app");
     File dist = app == null ? root.getParentFile() : new File(app);
     // mods are brought up to date by Installer.syncMods on every Play; only the launcher itself updates from here

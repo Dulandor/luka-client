@@ -27,8 +27,8 @@ cd luka-vulkan/mc1.8.9
 cd ../../luka-client/cbui-ornithe && ./gradlew remapJar
 cd ../subframe-ornithe && ./gradlew remapJar
 
-# 3. Assemble self-contained, ad-hoc signed Luka.app
+# 3. Assemble self-contained, ad-hoc signed Luka.app (add --pkg for .pkg installer, --install for /Applications)
 cd ../..
-bash luka-client/luka-launcher/macos/build-macos.sh
-# Output: luka-macos-dist/Luka.app
+bash luka-client/luka-launcher/macos/build-macos.sh --pkg
+# Output: luka-macos-dist/Luka.app and luka-macos-dist/Luka-1.9.1-macos-arm64.pkg
 ```

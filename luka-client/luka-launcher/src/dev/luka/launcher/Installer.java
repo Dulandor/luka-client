@@ -235,6 +235,7 @@ public final class Installer {
 
   /** luka runs on one exact Java build, named in the signed update list. Anything else, older or the backup from an outage, is replaced here. */
   private static void syncJava(File root, Map<String,Object> manifest, Progress p) throws Exception {
+    if (Platform.macos()) return; // custom macOS ARM64 build keeps its local ARM64 Java 25 runtime
     if (System.getProperty("luka.gameDir") != null) return; // a Prism instance runs on Prism's Java
     Map<String,Object> java = javaEntry(manifest);
     String version = str(java.get("version")), implementor = str(java.get("implementor")), link = str(java.get("url"));
@@ -696,12 +697,43 @@ public final class Installer {
     if (!options.exists()) writeAtomic(options, String.join(System.lineSeparator(), "maxFps:260", "enableVsync:false", "").getBytes(StandardCharsets.UTF_8));
   }
 
+  /** True when the version's mods and active renderer jars are already on disk, so macOS can launch without pulling upstream updates. */
+  static boolean hasLocalMods(File root, GameVersion v, String renderer) {
+    File home = v.home(root);
+    if (!hasAnyJar(new File(gameDir(home), "mods"))) return false;
+    if (v == GameVersion.V1_7_10 && "normal".equals(renderer)) return true;
+    return hasAnyJar(new File(home, "renderers/" + renderer));
+  }
+
+  private static boolean hasAnyJar(File dir) {
+    if (dir == null || !dir.isDirectory()) return false;
+    File[] jars = dir.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".jar"));
+    return jars != null && jars.length > 0;
+  }
+
   private static File macosOverrideFor(File overridesRoot, ModFile mod, File modsDir, String renderer) {
     if (overridesRoot == null || !overridesRoot.isDirectory()) return null;
     boolean isSharedMod = mod.target.getParentFile().equals(modsDir);
     File dir = isSharedMod ? new File(overridesRoot, "mods") : new File(overridesRoot, "renderers/" + renderer);
     File exact = new File(dir, mod.file);
-    return exact.isFile() ? exact : null;
+    if (exact.isFile()) return exact;
+    // Match by mod prefix (e.g. astatine-, cbui-ornithe-, subframe-ornithe-) so an upstream version bump never overwrites a macOS build.
+    String wantPrefix = modPrefix(mod.file);
+    if (wantPrefix == null || !dir.isDirectory()) return null;
+    File[] candidates = dir.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".jar"));
+    if (candidates != null) {
+      for (File c : candidates) {
+        if (wantPrefix.equals(modPrefix(c.getName()))) return c;
+      }
+    }
+    return null;
+  }
+
+  private static String modPrefix(String fileName) {
+    String lower = fileName.toLowerCase(Locale.ROOT);
+    if (lower.startsWith("astatine-")) return "astatine-";
+    int idx = lower.indexOf("-ornithe-");
+    return idx > 0 ? lower.substring(0, idx + "-ornithe-".length()) : null;
   }
 
   /** Ensures every bundled macOS ARM64 override jar is synced into the local game/renderer directory before launch. */
@@ -719,6 +751,17 @@ public final class Installer {
     if (files == null) return;
     for (File source : files) {
       if (!source.isFile() || !source.getName().endsWith(".jar")) continue;
+      String prefix = modPrefix(source.getName());
+      if (prefix != null && targetDir.isDirectory()) {
+        File[] existing = targetDir.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".jar"));
+        if (existing != null) {
+          for (File other : existing) {
+            if (!other.getName().equals(source.getName()) && prefix.equals(modPrefix(other.getName()))) {
+              Files.deleteIfExists(other.toPath());
+            }
+          }
+        }
+      }
       installOverride(source, new File(targetDir, source.getName()));
     }
   }

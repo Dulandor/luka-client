@@ -60,6 +60,19 @@ final class Settings {
   /** Where launcher, mod and dependency updates are announced; the player can change or clear it in launcher.properties. */
   String updateUrl() { return System.getProperty("luka.manifest", values.getProperty("updateUrl", "https://client.luka.wtf/update.json")).trim(); }
 
+  /**
+   * True when this custom macOS ARM64 build should not pull upstream Windows/Linux updates from client.luka.wtf.
+   * Explicitly passing -Dluka.manifest=... or setting a custom updateUrl in launcher.properties still overrides this.
+   */
+  boolean blockUpstreamUpdates() {
+    if (!Platform.macos()) return false;
+    String prop = System.getProperty("luka.manifest");
+    if (prop != null && !prop.trim().isEmpty()) return false;
+    String configured = values.getProperty("updateUrl");
+    return configured == null || configured.trim().isEmpty()
+        || "https://client.luka.wtf/update.json".equalsIgnoreCase(configured.trim());
+  }
+
   /** Which graphics path the game starts with: "normal" (OpenGL) or "vulkan". On macOS Apple Silicon, Vulkan (Metal via MoltenVK) is the default. */
   String renderer() {
     String fallback = Platform.macos() ? "vulkan" : "normal";

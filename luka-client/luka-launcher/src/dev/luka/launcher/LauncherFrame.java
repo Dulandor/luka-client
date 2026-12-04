@@ -87,7 +87,7 @@ final class LauncherFrame extends JFrame {
   private volatile double fraction;
   private volatile boolean running;
   private volatile GameRunner activeRunner;
-  private volatile String updateStatus = "Updates off";
+  private volatile String updateStatus = Platform.macos() ? "Updates off (macOS build)" : "Updates off";
   private volatile String syncStatus = "";
   private String loginMessage = "";
   private String deviceCode = "", deviceUrl = "";
@@ -396,8 +396,9 @@ final class LauncherFrame extends JFrame {
   /** The texture atlas is built after the window exists, so seeing it means Vulkan started and any later failure is something else. */
   /** What every start does first: the update check (a launcher update restarts it), then the install or the mod sync. */
   private void prepareGame() throws Exception {
+    boolean blockUpdates = settings.blockUpstreamUpdates();
     String updateUrl = settings.updateUrl();
-    if (!updateUrl.isEmpty()) {
+    if (!blockUpdates && !updateUrl.isEmpty()) {
       setStatus("Checking for updates", 0.005);
       try {
         Updater.check(root, updateUrl, VERSION, new Updater.Listener() {
@@ -408,6 +409,8 @@ final class LauncherFrame extends JFrame {
       } catch (IOException offline) {
         appendLog("Update check failed: " + offline.getMessage()); // Installer.syncMods decides whether luka may still start
       }
+    } else if (blockUpdates) {
+      updateStatus = "Updates off (macOS build)";
     }
     GameVersion version = settings.version();
     Installer.retireMods(root, version);
@@ -420,6 +423,8 @@ final class LauncherFrame extends JFrame {
     }
     if (!Installer.isInstalled(root, version)) {
       Installer.install(root, version, this::setStatus);
+    } else if (blockUpdates && Installer.hasLocalMods(root, version, settings.renderer())) {
+      Installer.applyMacosOverrides(version.home(root), settings.renderer());
     } else {
       Installer.syncMods(root, version, false, this::setStatus);
     }
@@ -815,6 +820,10 @@ final class LauncherFrame extends JFrame {
   }
 
   private void checkUpdates() {
+    if (settings.blockUpstreamUpdates()) {
+      updateStatus = "Updates off (macOS build)";
+      return;
+    }
     final String url = settings.updateUrl();
     if (url.isEmpty()) { updateStatus = "Updates off"; return; }
     new Thread(() -> {
@@ -1499,7 +1508,11 @@ final class LauncherFrame extends JFrame {
       sideRow(g, CENTER_Y + 164, "Status", installed ? "Installed" : "Not installed");
       g.setFont(regular.deriveFont(11f));
       g.setColor(FAINT);
-      wrapped(g, installed ? "Updates are downloaded when you press Play." : "The first Play downloads the game, Java and the mods. After that it starts straight away.",
+      wrapped(g, installed
+              ? (settings.blockUpstreamUpdates()
+                  ? "Upstream auto-updates are disabled on this macOS build. Press Play to launch."
+                  : "Updates are downloaded when you press Play.")
+              : "The first Play downloads the game, Java and the mods. After that it starts straight away.",
           SIDE_X + 16, CENTER_Y + 212, SIDE_W - 32, 16);
       // optional: a smaller copy of one resource pack (PackSquash, asks first; see optimizePack). Held back by the owner
       // (2026-12-01: "don't add that yet"): PackSquash.SHOWN stays false until they say so.
