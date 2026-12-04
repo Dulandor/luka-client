@@ -20,8 +20,9 @@ import org.lwjgl.opengl.GL11;
  */
 public final class TabCache {
   private static Framebuffer fbo;
-  private static int width, height;
+  private static int width, height, lastScaleFactor;
   private static long lastPaint, lastCall;
+  private static volatile boolean dirty;
   private static boolean broken;
   /** True while the list is being painted into the picture: the real draw runs, blending is premultiplied. */
   public static boolean painting;
@@ -35,6 +36,11 @@ public final class TabCache {
 
   public static boolean active() {
     return !broken && !painting && HudCache.active();
+  }
+
+  /** Forces the next Tab draw to repaint immediately (e.g. when Tab List GUI scale changes). */
+  public static void invalidate() {
+    dirty = true;
   }
 
   /** A rectangle vanilla filled while painting the list. */
@@ -53,8 +59,11 @@ public final class TabCache {
     if (w <= 0 || h <= 0) return;
     long now = System.nanoTime();
     try {
-      boolean due = fbo == null || w != width || h != height || now - lastCall > GAP
+      int sf = new ScaledResolution(mc).getScaleFactor();
+      boolean due = dirty || fbo == null || w != width || h != height || sf != lastScaleFactor || now - lastCall > GAP
           || now - lastPaint >= 1_000_000_000L / Math.max(1, dev.cbui.config.GlobalOptions.hudRefresh);
+      dirty = false;
+      lastScaleFactor = sf;
       lastCall = now;
       if (fbo == null || w != width || h != height) {
         if (fbo != null) fbo.deleteFramebuffer();

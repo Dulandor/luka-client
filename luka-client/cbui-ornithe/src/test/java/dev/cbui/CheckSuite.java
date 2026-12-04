@@ -31,6 +31,7 @@ public final class CheckSuite {
     onlineText();
     SoundAndSkyChecks.run();
     WheelAndLevelChecks.run();
+    guiScale();
     System.out.println(
         "CBUI plain-Java checks passed: CPS, atlas packing, GUI scales/layout, config/profile"
             + " round-trips, combined search, HUD editor snapping, renamed-card migration,"
@@ -315,6 +316,48 @@ public final class CheckSuite {
     public String category() {
       return category;
     }
+  }
+
+  private static void guiScale() {
+    dev.cbui.feature.guiscale.GuiScaleModule.resetStackForTest();
+    equal(dev.cbui.feature.guiscale.GuiScaleModule.UNSET, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("Vanilla"), "parse Vanilla");
+    equal(dev.cbui.feature.guiscale.GuiScaleModule.UNSET, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("Default"), "parse Default");
+    equal(dev.cbui.feature.guiscale.GuiScaleModule.UNSET, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("Same as Inventory"), "parse Same as Inventory");
+    equal(0, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("Auto"), "parse Auto");
+    equal(1, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("1x (Small)"), "parse 1x");
+    equal(2, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("2x (Normal)"), "parse 2x");
+    equal(3, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("3x (Large)"), "parse 3x");
+    equal(4, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("4x"), "parse 4x");
+    equal(6, dev.cbui.feature.guiscale.GuiScaleModule.parseScale("6x"), "parse 6x");
+
+    dev.cbui.feature.guiscale.GuiScaleModule m = new dev.cbui.feature.guiscale.GuiScaleModule();
+    // Disabled: always returns vanilla
+    m.globalScale.set("4x");
+    m.inventoryScale.set("2x (Normal)");
+    m.chatScale.set("1x (Small)");
+    equal(3, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "disabled falls back to vanilla");
+    equal(3, dev.cbui.feature.guiscale.GuiScaleModule.resolvedHudScale(3), "disabled HUD falls back to vanilla");
+
+    // Enabled: global + per-element overrides
+    m.enabled(true);
+    equal(4, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "global override");
+    equal(4, dev.cbui.feature.guiscale.GuiScaleModule.resolvedHudScale(3), "HUD inherits global");
+    equal(1, dev.cbui.feature.guiscale.GuiScaleModule.resolvedChatScale(3), "Chat uses specific override");
+    m.hudScale.set("2x (Normal)");
+    equal(2, dev.cbui.feature.guiscale.GuiScaleModule.resolvedHudScale(3), "HUD uses specific override");
+    m.globalScale.set("Vanilla");
+    equal(3, dev.cbui.feature.guiscale.GuiScaleModule.resolvedTabListScale(3), "Tab list falls back to vanilla when global is Vanilla");
+
+    // Stack push/pop nesting
+    dev.cbui.feature.guiscale.GuiScaleModule.push(2);
+    equal(2, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "outer stack scale");
+    dev.cbui.feature.guiscale.GuiScaleModule.push(5);
+    equal(5, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "inner stack scale");
+    dev.cbui.feature.guiscale.GuiScaleModule.pop();
+    equal(2, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "restored outer stack scale");
+    dev.cbui.feature.guiscale.GuiScaleModule.pop();
+    equal(3, dev.cbui.feature.guiscale.GuiScaleModule.activeGuiScale(3), "empty stack falls back to global/vanilla");
+    m.enabled(false);
   }
 
   private static boolean overlap(float[] a, float[] b) {

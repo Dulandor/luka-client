@@ -218,7 +218,14 @@ public abstract class ChatFeaturesMixin implements ChatAccess {
 
   @Override
   public String cbui$messageAt(int rawMouseX, int rawMouseY) {
-    ScaledResolution resolution = new ScaledResolution(this.mc);
+    ScaledResolution resolution;
+    if (dev.cbui.feature.guiscale.GuiScaleModule.isActive()) {
+      dev.cbui.feature.guiscale.GuiScaleModule.pushChat(this.mc);
+      try { resolution = new ScaledResolution(this.mc); }
+      finally { dev.cbui.feature.guiscale.GuiScaleModule.pop(); }
+    } else {
+      resolution = new ScaledResolution(this.mc);
+    }
     GuiNewChat chat = (GuiNewChat) (Object) this;
     int scale = resolution.getScaleFactor();
     float chatScale = chat.getChatScale();
