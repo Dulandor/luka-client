@@ -369,6 +369,24 @@ public final class CheckSuite {
     truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(newWorldToken, 14000L) == 14000L, "clears carryover on S03");
     dev.cbui.feature.skyclock.SkyClockModule.setCarryoverForTest(newWorldToken, 18000L, 3_000_000_000L);
     truth(dev.cbui.feature.skyclock.SkyClockModule.displayTime(newWorldToken, 0L) == 0L, "expires carryover after timeout");
+
+    // Weather module
+    dev.cbui.feature.weather.WeatherModule w = new dev.cbui.feature.weather.WeatherModule();
+    w.mode.set(dev.cbui.feature.weather.WeatherModule.MODE_SNOW);
+    w.intensity.set(0.8f);
+    w.darkenSky.set(false);
+    truth(Math.abs(w.rainStrengthForSky(1.0f) - 0.0f) < 1e-4f, "Snow with darkenSky off keeps custom skies bright");
+    truth(Math.abs(w.visualStrength(0.0f) - 0.8f) < 1e-4f, "Snow renders visually even when server weather is clear");
+    w.darkenSky.set(true);
+    truth(Math.abs(w.rainStrengthForSky(0.0f) - 0.8f) < 1e-4f, "darkenSky on reports rain strength");
+    w.mode.set(dev.cbui.feature.weather.WeatherModule.MODE_CLEAR);
+    truth(w.visualStrength(1.0f) == 0.0f && w.rainStrengthForSky(1.0f) == 0.0f, "Clear forces 0 strength");
+    w.mode.set(dev.cbui.feature.weather.WeatherModule.MODE_STORM);
+    truth(Math.abs(w.thunderStrengthForSky(0.0f) - 0.8f) < 1e-4f, "Storm with darkenSky reports thunder strength");
+    // Deterministic density filter
+    int kept = 0;
+    for (int i = 0; i < 1000; i++) if (dev.cbui.feature.weather.WeatherModule.keepColumn(i, i * 3, 50)) kept++;
+    truth(kept > 400 && kept < 600, "50% weather density keeps ~50% of columns, got " + kept);
   }
 
   private static boolean overlap(float[] a, float[] b) {
